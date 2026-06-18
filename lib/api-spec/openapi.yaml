@@ -1,0 +1,1376 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Enterprise PACS API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: User management
+  - name: patients
+    description: Patient management
+  - name: studies
+    description: DICOM study management
+  - name: reports
+    description: Radiology reports
+  - name: worklist
+    description: Radiologist worklist
+  - name: analytics
+    description: Analytics and statistics
+  - name: audit
+    description: Audit logs
+  - name: hospitals
+    description: Hospital/facility management
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+
+  # Hospitals
+  /hospitals:
+    get:
+      operationId: listHospitals
+      tags: [hospitals]
+      summary: List hospitals
+      responses:
+        "200":
+          description: List of hospitals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Hospital"
+    post:
+      operationId: createHospital
+      tags: [hospitals]
+      summary: Create hospital
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HospitalInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hospital"
+
+  /hospitals/{id}:
+    get:
+      operationId: getHospital
+      tags: [hospitals]
+      summary: Get hospital
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hospital
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hospital"
+    patch:
+      operationId: updateHospital
+      tags: [hospitals]
+      summary: Update hospital
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HospitalUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Hospital"
+
+  # Users
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List users
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+        - name: hospitalId
+          in: query
+          schema:
+            type: integer
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # Patients
+  /patients:
+    get:
+      operationId: listPatients
+      tags: [patients]
+      summary: List patients
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: hospitalId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of patients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Patient"
+    post:
+      operationId: createPatient
+      tags: [patients]
+      summary: Register patient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+
+  /patients/{id}:
+    get:
+      operationId: getPatient
+      tags: [patients]
+      summary: Get patient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Patient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+    patch:
+      operationId: updatePatient
+      tags: [patients]
+      summary: Update patient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+
+  /patients/{id}/studies:
+    get:
+      operationId: getPatientStudies
+      tags: [patients]
+      summary: Get patient's studies
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Studies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Study"
+
+  # Studies
+  /studies:
+    get:
+      operationId: listStudies
+      tags: [studies]
+      summary: List studies
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: modality
+          in: query
+          schema:
+            type: string
+        - name: patientId
+          in: query
+          schema:
+            type: integer
+        - name: assignedTo
+          in: query
+          schema:
+            type: integer
+        - name: hospitalId
+          in: query
+          schema:
+            type: integer
+        - name: priority
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: dateFrom
+          in: query
+          schema:
+            type: string
+        - name: dateTo
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of studies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Study"
+    post:
+      operationId: createStudy
+      tags: [studies]
+      summary: Register study
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudyInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Study"
+
+  /studies/{id}:
+    get:
+      operationId: getStudy
+      tags: [studies]
+      summary: Get study
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Study
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Study"
+    patch:
+      operationId: updateStudy
+      tags: [studies]
+      summary: Update study
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudyUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Study"
+
+  /studies/{id}/assign:
+    post:
+      operationId: assignStudy
+      tags: [studies]
+      summary: Assign study to radiologist
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudyAssignment"
+      responses:
+        "200":
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Study"
+
+  # Reports
+  /reports:
+    get:
+      operationId: listReports
+      tags: [reports]
+      summary: List reports
+      parameters:
+        - name: studyId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: radiologistId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Report"
+    post:
+      operationId: createReport
+      tags: [reports]
+      summary: Create report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  /reports/{id}:
+    get:
+      operationId: getReport
+      tags: [reports]
+      summary: Get report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+    patch:
+      operationId: updateReport
+      tags: [reports]
+      summary: Update report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  /reports/{id}/sign:
+    post:
+      operationId: signReport
+      tags: [reports]
+      summary: Digitally sign report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Signed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  # Worklist
+  /worklist:
+    get:
+      operationId: getWorklist
+      tags: [worklist]
+      summary: Get radiologist worklist
+      parameters:
+        - name: radiologistId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: priority
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Worklist
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorklistItem"
+
+  # Analytics
+  /analytics/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [analytics]
+      summary: Dashboard statistics
+      parameters:
+        - name: hospitalId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /analytics/modality-utilization:
+    get:
+      operationId: getModalityUtilization
+      tags: [analytics]
+      summary: Modality utilization stats
+      parameters:
+        - name: hospitalId
+          in: query
+          schema:
+            type: integer
+        - name: days
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Modality utilization
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModalityStats"
+
+  /analytics/turnaround:
+    get:
+      operationId: getTurnaroundStats
+      tags: [analytics]
+      summary: Reporting turnaround times
+      parameters:
+        - name: hospitalId
+          in: query
+          schema:
+            type: integer
+        - name: days
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Turnaround stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TurnaroundStat"
+
+  /analytics/study-volume:
+    get:
+      operationId: getStudyVolume
+      tags: [analytics]
+      summary: Daily study volume
+      parameters:
+        - name: hospitalId
+          in: query
+          schema:
+            type: integer
+        - name: days
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Study volume over time
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyVolume"
+
+  # Audit Logs
+  /audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [audit]
+      summary: List audit logs
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: integer
+        - name: action
+          in: query
+          schema:
+            type: string
+        - name: resourceType
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Audit logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditLog"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    Hospital:
+      type: object
+      required: [id, name, type, status, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          description: "hospital | clinic | diagnostic_center | imaging_center"
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        status:
+          type: string
+          description: "active | inactive"
+        storageQuotaGb:
+          type: ["integer", "null"]
+        usedStorageGb:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+
+    HospitalInput:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        storageQuotaGb:
+          type: integer
+
+    HospitalUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        status:
+          type: string
+        storageQuotaGb:
+          type: integer
+
+    User:
+      type: object
+      required: [id, username, email, role, status, createdAt]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        firstName:
+          type: ["string", "null"]
+        lastName:
+          type: ["string", "null"]
+        role:
+          type: string
+          description: "super_admin | hospital_admin | radiologist | referring_doctor | technician | receptionist | patient"
+        hospitalId:
+          type: ["integer", "null"]
+        hospitalName:
+          type: ["string", "null"]
+        specialization:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        status:
+          type: string
+          description: "active | inactive | suspended"
+        lastLoginAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    UserInput:
+      type: object
+      required: [username, email, password, role]
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        role:
+          type: string
+        hospitalId:
+          type: integer
+        specialization:
+          type: string
+        phone:
+          type: string
+
+    UserUpdate:
+      type: object
+      properties:
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        role:
+          type: string
+        hospitalId:
+          type: integer
+        specialization:
+          type: string
+        phone:
+          type: string
+        status:
+          type: string
+
+    Patient:
+      type: object
+      required: [id, uhid, firstName, lastName, dateOfBirth, gender, status, createdAt]
+      properties:
+        id:
+          type: integer
+        uhid:
+          type: string
+          description: "Universal Health ID"
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+          description: "male | female | other"
+        phone:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        bloodGroup:
+          type: ["string", "null"]
+        insuranceProvider:
+          type: ["string", "null"]
+        insurancePolicyNumber:
+          type: ["string", "null"]
+        hospitalId:
+          type: ["integer", "null"]
+        emergencyContactName:
+          type: ["string", "null"]
+        emergencyContactPhone:
+          type: ["string", "null"]
+        status:
+          type: string
+          description: "active | inactive"
+        totalStudies:
+          type: ["integer", "null"]
+        lastStudyDate:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    PatientInput:
+      type: object
+      required: [firstName, lastName, dateOfBirth, gender]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        bloodGroup:
+          type: string
+        insuranceProvider:
+          type: string
+        insurancePolicyNumber:
+          type: string
+        hospitalId:
+          type: integer
+        emergencyContactName:
+          type: string
+        emergencyContactPhone:
+          type: string
+
+    PatientUpdate:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        bloodGroup:
+          type: string
+        insuranceProvider:
+          type: string
+        insurancePolicyNumber:
+          type: string
+        emergencyContactName:
+          type: string
+        emergencyContactPhone:
+          type: string
+        status:
+          type: string
+
+    Study:
+      type: object
+      required: [id, studyUid, patientId, modality, status, priority, createdAt]
+      properties:
+        id:
+          type: integer
+        studyUid:
+          type: string
+          description: "DICOM Study UID"
+        patientId:
+          type: integer
+        patientName:
+          type: ["string", "null"]
+        patientUhid:
+          type: ["string", "null"]
+        hospitalId:
+          type: ["integer", "null"]
+        hospitalName:
+          type: ["string", "null"]
+        modality:
+          type: string
+          description: "CT | MRI | XR | US | MG | PT | NM | DX | CR | OT"
+        bodyPart:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        referringPhysician:
+          type: ["string", "null"]
+        assignedRadiologistId:
+          type: ["integer", "null"]
+        assignedRadiologistName:
+          type: ["string", "null"]
+        status:
+          type: string
+          description: "pending | in_progress | completed | archived | cancelled"
+        priority:
+          type: string
+          description: "routine | urgent | stat | emergency"
+        numberOfImages:
+          type: ["integer", "null"]
+        numberOfSeries:
+          type: ["integer", "null"]
+        studyDate:
+          type: ["string", "null"]
+        reportId:
+          type: ["integer", "null"]
+        reportStatus:
+          type: ["string", "null"]
+        accessionNumber:
+          type: ["string", "null"]
+        clinicalHistory:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    StudyInput:
+      type: object
+      required: [patientId, modality, priority]
+      properties:
+        patientId:
+          type: integer
+        hospitalId:
+          type: integer
+        modality:
+          type: string
+        bodyPart:
+          type: string
+        description:
+          type: string
+        referringPhysician:
+          type: string
+        priority:
+          type: string
+        studyDate:
+          type: string
+        accessionNumber:
+          type: string
+        clinicalHistory:
+          type: string
+        numberOfImages:
+          type: integer
+        numberOfSeries:
+          type: integer
+
+    StudyUpdate:
+      type: object
+      properties:
+        modality:
+          type: string
+        bodyPart:
+          type: string
+        description:
+          type: string
+        referringPhysician:
+          type: string
+        status:
+          type: string
+        priority:
+          type: string
+        clinicalHistory:
+          type: string
+        numberOfImages:
+          type: integer
+        numberOfSeries:
+          type: integer
+
+    StudyAssignment:
+      type: object
+      required: [radiologistId]
+      properties:
+        radiologistId:
+          type: integer
+
+    Report:
+      type: object
+      required: [id, studyId, radiologistId, status, createdAt]
+      properties:
+        id:
+          type: integer
+        studyId:
+          type: integer
+        patientName:
+          type: ["string", "null"]
+        studyModality:
+          type: ["string", "null"]
+        studyDescription:
+          type: ["string", "null"]
+        radiologistId:
+          type: integer
+        radiologistName:
+          type: ["string", "null"]
+        status:
+          type: string
+          description: "draft | preliminary | final | amended | cancelled"
+        findings:
+          type: ["string", "null"]
+        impression:
+          type: ["string", "null"]
+        recommendation:
+          type: ["string", "null"]
+        criticalFindings:
+          type: ["boolean", "null"]
+        criticalFindingsNote:
+          type: ["string", "null"]
+        signedAt:
+          type: ["string", "null"]
+        templateId:
+          type: ["integer", "null"]
+        version:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    ReportInput:
+      type: object
+      required: [studyId]
+      properties:
+        studyId:
+          type: integer
+        findings:
+          type: string
+        impression:
+          type: string
+        recommendation:
+          type: string
+        criticalFindings:
+          type: boolean
+        criticalFindingsNote:
+          type: string
+        templateId:
+          type: integer
+
+    ReportUpdate:
+      type: object
+      properties:
+        findings:
+          type: string
+        impression:
+          type: string
+        recommendation:
+          type: string
+        criticalFindings:
+          type: boolean
+        criticalFindingsNote:
+          type: string
+        status:
+          type: string
+
+    WorklistItem:
+      type: object
+      required: [id, studyId, patientName, modality, priority, status, assignedAt]
+      properties:
+        id:
+          type: integer
+        studyId:
+          type: integer
+        patientName:
+          type: string
+        patientUhid:
+          type: ["string", "null"]
+        modality:
+          type: string
+        bodyPart:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        priority:
+          type: string
+        status:
+          type: string
+        studyDate:
+          type: ["string", "null"]
+        hospitalName:
+          type: ["string", "null"]
+        clinicalHistory:
+          type: ["string", "null"]
+        reportStatus:
+          type: ["string", "null"]
+        turnaroundMinutes:
+          type: ["integer", "null"]
+        assignedAt:
+          type: string
+
+    DashboardStats:
+      type: object
+      required: [totalStudiesToday, pendingStudies, completedStudies, criticalFindings, totalPatients, activeRadiologists, avgTurnaroundHours, storageUsedGb]
+      properties:
+        totalStudiesToday:
+          type: integer
+        pendingStudies:
+          type: integer
+        completedStudies:
+          type: integer
+        criticalFindings:
+          type: integer
+        totalPatients:
+          type: integer
+        activeRadiologists:
+          type: integer
+        avgTurnaroundHours:
+          type: number
+        storageUsedGb:
+          type: number
+        studiesByModality:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModalityStats"
+        studiesByStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusCount"
+        recentStudies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Study"
+
+    ModalityStats:
+      type: object
+      required: [modality, count]
+      properties:
+        modality:
+          type: string
+        count:
+          type: integer
+        percentChange:
+          type: ["number", "null"]
+
+    StatusCount:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+
+    TurnaroundStat:
+      type: object
+      required: [date, avgMinutes, count]
+      properties:
+        date:
+          type: string
+        avgMinutes:
+          type: number
+        count:
+          type: integer
+
+    DailyVolume:
+      type: object
+      required: [date, count]
+      properties:
+        date:
+          type: string
+        count:
+          type: integer
+        modality:
+          type: ["string", "null"]
+
+    AuditLog:
+      type: object
+      required: [id, userId, action, resourceType, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        username:
+          type: ["string", "null"]
+        action:
+          type: string
+          description: "login | logout | view | create | update | delete | sign | assign | download"
+        resourceType:
+          type: string
+          description: "study | patient | report | user | hospital"
+        resourceId:
+          type: ["integer", "null"]
+        details:
+          type: ["string", "null"]
+        ipAddress:
+          type: ["string", "null"]
+        createdAt:
+          type: string

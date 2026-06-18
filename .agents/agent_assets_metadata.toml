@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "OiQ-DHDFo2-eeQuetip-e"
+uri = "file://pacs-docker.tar.gz"
+type = "unspecified"
+title = "pacs-docker.tar.gz — Docker deployment files"
